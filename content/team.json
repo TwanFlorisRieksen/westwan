@@ -1,0 +1,20 @@
+{
+  "page": {
+    "title": "Team",
+    "subtitle": "Optioneel. Handig voor salons en praktijken."
+  },
+  "members": [
+    {
+      "name": "Naam 1",
+      "role": "Functie",
+      "bio": "Korte bio (2–3 zinnen).",
+      "photo": "assets/img/placeholder/avatar-1.svg"
+    },
+    {
+      "name": "Naam 2",
+      "role": "Functie",
+      "bio": "Korte bio (2–3 zinnen).",
+      "photo": "assets/img/placeholder/avatar-2.svg"
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-E6L1GF4THQ"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-E6L1GF4THQ');
+  </script>
+<meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title></title>
+  <meta name="description" content="" data-bind="cookies.page.meta_description">
+  <meta name="theme-color" content="#0f172a" data-bind="site.seo.theme_color">
+  <meta property="og:image" content="" data-bind="site.seo.og_image">
+  <link rel="stylesheet" href="assets/css/styles.css">
+
+</head>
+<body data-content="cookies">
+<header class="site-header" data-mount="site.header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">
+          <img class="brand-logo" data-bind-src="site.brand.logo" data-bind-alt="site.brand.name" width="42" height="42" loading="eager" decoding="async">
+        </span>
+        <span class="brand-text">
+          <span class="brand-name" data-bind="site.brand.name"></span>
+          <span class="brand-tagline" data-bind="site.brand.tagline"></span>
+        </span>
+      </a>
+
+      <nav class="site-nav" data-mount="site.nav" aria-label="Hoofdnavigatie"></nav>
+
+      <a class="header-cta btn primary" data-bind="site.cta.primary_label" data-bind-href="site.cta.primary_href"></a>
+
+      <button class="icon-btn menu-btn" type="button" data-action="toggle-menu" aria-expanded="false" aria-label="Menu">
+        <span class="menu-lines" aria-hidden="true"></span>
+      </button>
+    </div>
+
+    <div class="mobile-nav" aria-label="Mobiele navigatie"></div>
+  </header>
+
+<main id="main">
+  <section class="page-hero band band-dark">
+    <div class="container">
+      <h1 class="h1" data-bind="cookies.page.title"></h1>
+      <p class="lead" data-bind="cookies.page.subtitle"></p>
+    </div>
+  </section>
+  <div data-mount="cookies.sections"></div>
+
+</main>
+<footer class="site-footer" data-mount="site.footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <div class="footer-name" data-bind="site.brand.name"></div>
+        <div class="footer-note" data-bind="site.footer.note"></div>
+      </div>
+
+      <div class="footer-links" data-mount="site.footer.links"></div>
+
+      <div class="footer-copy" data-bind="site.footer.copyright"></div>
+    </div>
+  </footer>
+
+  <script src="assets/js/app.js" defer></script>
+  <script src="assets/js/content.js" defer></script>
+
+</body>
+</html>

@@ -1,0 +1,32 @@
+{
+  "page": {
+    "title": "Bedankt!",
+    "subtitle": "Uw aanvraag is verzonden.",
+    "meta_title": "Bedankt | Twan Rieksen Webdesign",
+    "meta_description": "Strakke, snelle websites voor kleine bedrijven. Vanaf €200, met vaste add-ons."
+  },
+  "hero": {
+    "title": "Bedankt!",
+    "text": "Uw aanvraag is verzonden. Ik neem zo snel mogelijk contact met u op."
+  },
+  "sections": [
+    {
+      "type": "process_teaser",
+      "title": "Wat gebeurt er nu?",
+      "steps": [
+        "U ontvangt een bevestiging.",
+        "Als iets niet duidelijk is, stel ik één korte vraag.",
+        "Daarna ontvangt u een duidelijke offerte."
+      ]
+    },
+    {
+      "type": "cta",
+      "title": "Terug naar home",
+      "text": "Nog iets aanvullen? Stuur gerust een extra bericht via contact.",
+      "primary_label": "Terug naar home",
+      "primary_href": "index.html",
+      "secondary_label": "Contact",
+      "secondary_href": "contact.html"
+    }
+  ]
+}

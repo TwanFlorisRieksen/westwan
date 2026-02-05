@@ -1,0 +1,39 @@
+{
+  "page": {
+    "title": "Prijzen",
+    "subtitle": "Voorbeeldpakketjes. Pas aan per klant."
+  },
+  "plans": [
+    {
+      "name": "Basic",
+      "price": "€ 250",
+      "bullets": [
+        "4 pagina’s",
+        "CMS",
+        "Contactformulier",
+        "1 revisieronde"
+      ]
+    },
+    {
+      "name": "Plus",
+      "price": "€ 400",
+      "bullets": [
+        "6 pagina’s",
+        "CMS",
+        "Boekingsknop",
+        "2 revisierondes"
+      ]
+    },
+    {
+      "name": "Pro",
+      "price": "€ 550",
+      "bullets": [
+        "8+ pagina’s",
+        "CMS",
+        "Extra secties",
+        "Analytics setup"
+      ]
+    }
+  ],
+  "note": "Let op: hosting en accounts staan op naam van de klant. Jij levert de website op en draagt over."
+}
