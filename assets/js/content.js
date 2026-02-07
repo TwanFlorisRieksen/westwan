@@ -1,984 +1,395 @@
-(() => {
-  'use strict';
+(async function(){
+  const $=(s,e=document)=>e.querySelector(s);
 
-  const $ = (sel, root=document) => root.querySelector(sel);
-  const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
-
-  function safeText(v){ return (v === undefined || v === null) ? '' : String(v); }
-
-  async function fetchJSON(path, fallback){
-    try{
-      const res = await fetch(path, {cache:'no-store'});
-      if(res.ok) return await res.json();
-      throw new Error('HTTP '+res.status);
-    }catch(err){
-      if(fallback && fallback.owner && fallback.repo){
-        const url = `https://raw.githubusercontent.com/${fallback.owner}/${fallback.repo}/${fallback.branch||'main'}/${path}`;
-        const res2 = await fetch(url, {cache:'no-store'});
-        if(res2.ok) return await res2.json();
-      }
-      throw err;
-    }
+  async function loadJSON(path){
+    const res=await fetch(path,{cache:'no-store'});
+    if(!res.ok) throw new Error(`Failed to load ${path}: ${res.status}`);
+    return res.json();
   }
 
-  function getKey(){
-    return document.body.getAttribute('data-content') || 'home';
+  function setText(sel,val,e=document){
+    const n=typeof sel==='string'?e.querySelector(sel):sel;
+    if(!n) return;
+    n.textContent=(val??'').toString();
   }
 
-  function bindSimple(root, ctx){
-    // data-bind="path.to.value"
-    $$('[data-bind]', root).forEach(el=>{
-      const p = el.getAttribute('data-bind');
-      const v = getByPath(ctx, p);
-
-      // Meta tags need attribute binding (content="...")
-      if(el.tagName === 'META'){
-        const fallbackDesc = (el.getAttribute('name') === 'description')
-          ? getByPath(ctx, 'site.seo.site_description')
-          : undefined;
-
-        if(v !== undefined) el.setAttribute('content', String(v));
-        else if(fallbackDesc) el.setAttribute('content', String(fallbackDesc));
-        return;
-      }
-
-      if(v !== undefined){
-        el.textContent = safeText(v);
-      }
-    });
-    // data-bind-src, data-bind-alt
-    $$('[data-bind-src]', root).forEach(el=>{
-      const p = el.getAttribute('data-bind-src');
-      const v = getByPath(ctx, p);
-      if(v) el.setAttribute('src', String(v));
-    });
-    $$('[data-bind-alt]', root).forEach(el=>{
-      const p = el.getAttribute('data-bind-alt');
-      const v = getByPath(ctx, p);
-      if(v !== undefined) el.setAttribute('alt', String(v));
-    });
-    // data-bind-href (safe, backward-compatible)
-    $$('[data-bind-href]', root).forEach(el=>{
-      const p = el.getAttribute('data-bind-href');
-      const v = getByPath(ctx, p);
-      if(v) el.setAttribute('href', String(v));
-    });
+  function buildNav(site){
+    const nav=$('[data-nav="desktop"]');
+    const mobile=$('[data-nav="mobile"]');
+    const currentKey=(document.body.getAttribute('data-page')||'').trim();
+    const links=site?.nav||[];
+    const fill=(c)=>{ if(!c) return; c.innerHTML=''; for(const l of links){ const a=document.createElement('a'); a.href=l.href||'#'; a.textContent=l.label||''; if(l.key===currentKey) a.setAttribute('aria-current','page'); c.appendChild(a);} };
+    fill(nav); fill(mobile);
+    const cta=$('[data-bind="cta.primary"]');
+    if(cta){ cta.textContent=site?.cta?.primary_label||'Contact'; cta.href=site?.cta?.primary_href||'contact.html'; }
   }
 
-    function injectJsonLd(ctx, pageKey){
-    try{
-      const site = (ctx && ctx.site) ? ctx.site : {};
-      const seo = site.seo || {};
-      const brand = site.brand || {};
-      const contact = site.contact || {};
-      const url = seo.site_url || 'https://twanrieksenwebdesign.nl';
-      const name = seo.business_name || brand.name || 'Twan Rieksen Webdesign';
-      const email = seo.contact_email || contact.email || '';
-      const phone = seo.contact_phone || contact.phone || '';
-      const areaServed = seo.area_served || 'Netherlands';
-      const priceRange = seo.price_range || undefined;
-      const sameAs = Array.isArray(seo.same_as) ? seo.same_as.filter(Boolean) : [];
+  function bindHeaderFooter(site){
+    setText('[data-bind="brand.name"]', site?.brand?.name);
+    setText('[data-bind="brand.city"]', site?.brand?.city);
+    setText('[data-bind="brand.tagline"]', site?.brand?.tagline);
 
-      // ProfessionalService entity
-      const serviceSchema = {
-        "@context": "https://schema.org",
-        "@type": "ProfessionalService",
-        "name": name,
-        "url": url,
-        ...(email ? {"email": email} : {}),
-        ...(phone ? {"telephone": phone} : {}),
-        ...(priceRange ? {"priceRange": priceRange} : {}),
-        "areaServed": {"@type":"Country","name": areaServed},
-        ...(sameAs.length ? {"sameAs": sameAs} : {})
-      };
+    const logo=document.querySelector('[data-bind="brand.logo"]');
+    if(logo && site?.brand?.logo){ logo.src=site.brand.logo; }
 
-      // WebSite entity (basic)
-      const websiteSchema = {
-        "@context": "https://schema.org",
-        "@type": "WebSite",
-        "name": name,
-        "url": url
-      };
+    setText('[data-bind="footer.note"]', site?.footer?.note);
+    setText('[data-bind="footer.copy"]', site?.footer?.copyright);
 
-      // Hergebruik bestaande jsonld-script als die er is, anders nieuw aanmaken
-      upsertJsonLd('jsonld-service', serviceSchema, 'script[data-meta="jsonld"]');
-      upsertJsonLd('jsonld-website', websiteSchema);
-
-      // FAQPage schema alleen op /diensten, gebaseerd op bestaande (zichtbare) FAQ data
-      if(pageKey === 'diensten'){
-        const page = ctx[pageKey] || {};
-        const faqs = Array.isArray(page.faq) ? page.faq : [];
-        const mainEntity = faqs
-          .filter(it => it && it.q && it.a)
-          .map(it => ({
-            "@type": "Question",
-            "name": String(it.q),
-            "acceptedAnswer": {"@type":"Answer","text": String(it.a)}
-          }));
-        if(mainEntity.length){
-          const faqSchema = {
-            "@context":"https://schema.org",
-            "@type":"FAQPage",
-            "mainEntity": mainEntity
-          };
-          upsertJsonLd('jsonld-faq', faqSchema);
-        }
-      }
-
-    }catch(e){
-      // Nooit de pagina blokkeren door JSON-LD
-      console && console.debug && console.debug('jsonld skipped', e);
-    }
-  }
-
-  function upsertJsonLd(id, obj, replaceSelector){
-    let el = document.getElementById(id);
-
-    if(!el && replaceSelector){
-      const existing = document.querySelector(replaceSelector);
-      if(existing && existing.tagName === 'SCRIPT' && existing.type === 'application/ld+json'){
-        el = existing;
-        el.id = id;
-      }
-    }
-
-    if(!el){
-      el = document.createElement('script');
-      el.type = 'application/ld+json';
-      el.id = id;
-      document.head.appendChild(el);
-    }
-    el.textContent = JSON.stringify(obj);
-  }
-  function getByPath(obj, path){
-    if(!path) return undefined;
-    const parts = path.split('.');
-    let cur = obj;
-    for(const part of parts){
-      if(cur && Object.prototype.hasOwnProperty.call(cur, part)){
-        cur = cur[part];
-      } else {
-        return undefined;
-      }
-    }
-    return cur;
-  }
-
-  function setAriaCurrent(nav){
-    const file = location.pathname.split('/').pop() || 'index.html';
-    $$('a', nav).forEach(a=>{
-      const href = a.getAttribute('href');
-      if(href === file) a.setAttribute('aria-current','page');
-    });
-  }
-
-  function renderNav(site){
-    const nav = $('[data-mount="site.nav"]');
-    if(!nav) return [];
-    nav.innerHTML = '';
-    const file = location.pathname.split('/').pop() || 'index.html';
-    const navLinks = (site.nav||[]).map(item=>{
-      const a = document.createElement('a');
-      a.href = item.href;
-      a.textContent = item.label;
-      if(item.href === file) a.setAttribute('aria-current','page');
-      nav.appendChild(a);
-      return {label:item.label, href:item.href, current:item.href===file};
-    });
-    return navLinks;
-  }
-
-  function renderFooter(site){
-    const links = $('[data-mount="site.footer.links"]');
+    const links=document.querySelector('[data-mount="footer.links"]');
     if(links){
-      links.innerHTML = '';
-      (site.footer?.legal_links||[]).forEach(l=>{
-        const a = document.createElement('a');
-        a.href = l.href;
-        a.textContent = l.label;
-        links.appendChild(a);
-      });
+      links.innerHTML='';
+      for(const l of (site?.footer?.legal_links||[])){
+        const a=document.createElement('a'); a.href=l.href||'#'; a.textContent=l.label||''; links.appendChild(a); links.appendChild(document.createTextNode(' · '));
+      }
+      if(links.lastChild) links.removeChild(links.lastChild);
     }
-    // copyright placeholder replacement
-    if(window.RW_APP && window.RW_APP.setYear) window.RW_APP.setYear();
+
+    const socials=document.querySelector('[data-mount="footer.socials"]');
+    if(socials){
+      socials.innerHTML='';
+      for(const s of (site?.contact?.socials||[])){
+        const a=document.createElement('a'); a.href=s.url||'#'; a.textContent=s.label||'Social'; a.target='_blank'; a.rel='noopener'; socials.appendChild(a); socials.appendChild(document.createTextNode(' · '));
+      }
+      if(socials.lastChild) socials.removeChild(socials.lastChild);
+    }
   }
 
-  
-  function renderSections(mount, sections){
+  function setMeta(site,page){
+    const pageTitle=(page?.page?.seo_title || page?.page?.title || site?.brand?.name || 'Website').toString();
+    document.title = `${pageTitle} | ${(site?.brand?.name||'Website').toString()}`;
+
+    const desc=(page?.page?.meta_description || page?.seo?.description || site?.seo?.site_description || '').toString();
+    const metaDesc=document.querySelector('meta[name="description"]');
+    if(metaDesc) metaDesc.setAttribute('content', desc);
+
+    const theme=document.querySelector('meta[name="theme-color"]');
+    if(theme) theme.setAttribute('content', site?.seo?.theme_color||'#ffffff');
+
+    const og=document.querySelector('meta[property="og:image"]');
+    const ogImg=(page?.page?.og_image || site?.seo?.og_image || '').toString();
+    if(og) og.setAttribute('content', ogImg);
+
+    // canonical
+    const canon=(page?.page?.canonical || ((site?.seo?.site_url && page?.page?.slug) ? `${site.seo.site_url.replace(/\/$/,'')}${page.page.slug}` : '')).toString();
+    let link=document.querySelector('link[rel="canonical"]');
+    if(canon){
+      if(!link){ link=document.createElement('link'); link.setAttribute('rel','canonical'); document.head.appendChild(link); }
+      link.setAttribute('href', canon);
+    }
+
+    // JSON-LD (neutral)
+    const orgUrl=(site?.seo?.site_url||'').toString();
+    const ld={
+      "@context":"https://schema.org",
+      "@graph":[
+        {
+          "@type":"Organization",
+          "name": (site?.brand?.name||'').toString(),
+          "url": orgUrl || undefined,
+          "logo": (site?.brand?.logo||'').toString() || undefined,
+          "email": (site?.contact?.email||'').toString() || undefined,
+          "telephone": (site?.contact?.phone||'').toString() || undefined
+        },
+        {
+          "@type":"WebPage",
+          "name": (page?.page?.title||'').toString(),
+          "url": canon || undefined
+        }
+      ]
+    };
+    const clean=(obj)=>JSON.parse(JSON.stringify(obj,(_,v)=> (v===undefined || v==='') ? undefined : v));
+    const scriptId='jsonld';
+    let s=document.getElementById(scriptId);
+    if(!s){ s=document.createElement('script'); s.type='application/ld+json'; s.id=scriptId; document.head.appendChild(s); }
+    s.textContent=JSON.stringify(clean(ld));
+  }
+
+  function mountPageHero(page){
+    setText('[data-bind="page.title"]', page?.page?.title||'');
+    setText('[data-bind="page.subtitle"]', page?.page?.subtitle||'');
+  }
+
+  function mountHome(page){
+    setText('[data-bind="home.hero.eyebrow"]', page?.hero?.eyebrow);
+    setText('[data-bind="home.hero.title"]', page?.hero?.title);
+    setText('[data-bind="home.hero.text"]', page?.hero?.text);
+
+    const img=document.querySelector('[data-bind="home.hero.image"]');
+    if(img){ img.src=page?.hero?.image||''; img.alt=page?.hero?.image_alt||''; }
+
+    const p=document.querySelector('[data-bind="home.hero.primary"]');
+    if(p){ p.textContent=page?.hero?.primary_label||'Meer'; p.href=page?.hero?.primary_href||'#'; }
+    const s=document.querySelector('[data-bind="home.hero.secondary"]');
+    if(s){ s.textContent=page?.hero?.secondary_label||'Contact'; s.href=page?.hero?.secondary_href||'#'; }
+
+    const mount=document.querySelector('[data-mount="home.sections"]');
     if(!mount) return;
-    mount.innerHTML = '';
-    (sections||[]).forEach(sec=>{
+    mount.innerHTML='';
+    for(const sec of (page?.sections||[])){
       if(sec.type==='feature_grid'){
-        const el=document.createElement('section'); el.className='band band-light reveal';
-        el.innerHTML=`<div class="container"><div class="band-head"><h2 class="h2"></h2><p class="sub"></p></div><div class="grid-3" data-slot="items"></div></div>`;
+        const el=document.createElement('section'); el.className='section reveal';
+        el.innerHTML=`<div class="container"><div class="section-head"><h2 class="h2"></h2><p class="sub"></p></div><div class="grid-3" data-slot="items"></div></div>`;
         el.querySelector('.h2').textContent=sec.title||'';
-        const sub=el.querySelector('.sub'); if(sub) sub.textContent=sec.subtitle||'';
         const items=el.querySelector('[data-slot="items"]');
-        (sec.items||[]).forEach(it=>{
-          const card=document.createElement('div'); card.className='card feature';
+        for(const it of (sec.items||[])){
+          const card=document.createElement('div'); card.className='feature';
           card.innerHTML=`<h3></h3><p></p>`;
-          card.querySelector('h3').textContent=it.title||'';
-          card.querySelector('p').textContent=it.text||'';
+          card.querySelector('h3').textContent=it.title||''; card.querySelector('p').textContent=it.text||'';
           items.appendChild(card);
-        });
+        }
         mount.appendChild(el);
-        return;
       }
-
-      if(sec.type==='price_callout'){
-        const el=document.createElement('section'); el.className='band band-dark reveal';
-        el.innerHTML=`<div class="container"><div class="callout"><div class="badge"></div><h2 class="h2"></h2><p class="sub"></p><div class="cta-row"><a class="btn primary" data-slot="btn" href="#"></a></div></div></div>`;
-        el.querySelector('.badge').textContent=sec.badge||'';
-        el.querySelector('.h2').textContent=sec.title||'';
-        el.querySelector('.sub').textContent=sec.text||'';
-        const btn=el.querySelector('[data-slot="btn"]');
-        if(btn){ btn.textContent=sec.button_label||sec.primary_label||'Offerte aanvragen'; btn.href=sec.button_href||sec.primary_href||'contact.html'; }
+      if(sec.type==='split'){
+        const el=document.createElement('section'); el.className='section reveal';
+        el.innerHTML=`<div class="container"><div class="split"><div class="card copy"><span class="badge">Uitgelicht</span><h2 class="h2" style="margin-top:12px"></h2><p></p><div style="margin-top:14px"><a class="btn primary" data-slot="btn" href="#"></a></div></div><div class="media"><img data-slot="img" src="" alt=""></div></div></div>`;
+        el.querySelector('.h2').textContent=sec.title||''; el.querySelector('p').textContent=sec.text||'';
+        const btn=el.querySelector('[data-slot="btn"]'); btn.textContent=sec.button_label||'Meer'; btn.href=sec.button_href||'#';
+        const im=el.querySelector('[data-slot="img"]'); im.src=sec.image||''; im.alt=sec.image_alt||'';
         mount.appendChild(el);
-        return;
       }
-
-      if(sec.type==='process_teaser'){
-        const el=document.createElement('section'); el.className='band band-light reveal';
-        el.innerHTML=`<div class="container"><div class="band-head"><h2 class="h2"></h2></div><ol class="steps" data-slot="steps"></ol></div>`;
-        el.querySelector('.h2').textContent=sec.title||'';
-        const steps=el.querySelector('[data-slot="steps"]');
-        (sec.steps||[]).forEach(s=>{
-          const li=document.createElement('li'); li.className='step';
-          li.innerHTML=`<span class="step-dot" aria-hidden="true"></span><div class="step-text"></div>`;
-          li.querySelector('.step-text').textContent=s||'';
-          steps.appendChild(li);
-        });
-        mount.appendChild(el);
-        return;
-      }
-
-      if(sec.type==='projects_teaser'){
-        const el=document.createElement('section'); el.className='band band-dark reveal';
-        el.innerHTML=`<div class="container"><div class="split"><div class="copy"><h2 class="h2"></h2><p class="sub"></p><div class="cta-row"><a class="btn primary" data-slot="btn" href="#"></a></div></div><div class="cards" data-slot="items"></div></div></div>`;
-        el.querySelector('.h2').textContent=sec.title||'';
-        el.querySelector('.sub').textContent=sec.text||'';
-        const btn=el.querySelector('[data-slot="btn"]');
-        if(btn){ btn.textContent=sec.button_label||sec.primary_label||'Bekijk projecten'; btn.href=sec.button_href||sec.primary_href||'projecten.html'; }
-        const items=el.querySelector('[data-slot="items"]');
-        (sec.items||[]).slice(0,3).forEach(it=>{
-          const card=document.createElement('a'); card.className='mini-project'; card.href=it.href||'projecten.html';
-          card.innerHTML=`<div class="mini-title"></div><div class="mini-sub"></div>`;
-          card.querySelector('.mini-title').textContent=it.title||'';
-          card.querySelector('.mini-sub').textContent=it.text||'';
-          items.appendChild(card);
-        });
-        mount.appendChild(el);
-        return;
-      }
-
-      if(sec.type==='faq'){
-        const el=document.createElement('section'); el.className='band band-light reveal';
-        el.innerHTML=`<div class="container"><div class="band-head"><h2 class="h2"></h2><p class="sub"></p></div><div class="faq" data-slot="items"></div></div>`;
-        el.querySelector('.h2').textContent=sec.title||'';
-        const sub=el.querySelector('.sub'); if(sub) sub.textContent=sec.subtitle||'';
-        const items=el.querySelector('[data-slot="items"]');
-        (sec.items||[]).forEach(it=>{
-          const d=document.createElement('details'); d.className='faq-item';
-          d.innerHTML=`<summary></summary><div class="faq-a"></div>`;
-          d.querySelector('summary').textContent=it.q||it.question||'';
-          d.querySelector('.faq-a').textContent=it.a||it.answer||'';
-          items.appendChild(d);
-        });
-        mount.appendChild(el);
-        return;
-      }
-
       if(sec.type==='testimonials'){
-        const el=document.createElement('section'); el.className='band band-dark reveal';
-        el.innerHTML=`<div class="container"><div class="band-head"><h2 class="h2"></h2><p class="sub"></p></div><div class="grid-3" data-slot="items"></div></div>`;
+        const el=document.createElement('section'); el.className='section reveal';
+        el.innerHTML=`<div class="container"><div class="section-head"><h2 class="h2"></h2><p class="sub">Kort en overtuigend.</p></div><div class="grid-3" data-slot="items"></div></div>`;
         el.querySelector('.h2').textContent=sec.title||'';
-        const sub=el.querySelector('.sub'); if(sub) sub.textContent=sec.subtitle||'';
         const items=el.querySelector('[data-slot="items"]');
-        (sec.items||[]).forEach(it=>{
-          const card=document.createElement('div'); card.className='card quote';
-          card.innerHTML=`<p class="quote-text"></p><p class="quote-meta"></p>`;
-          card.querySelector('.quote-text').textContent=it.text||'';
-          card.querySelector('.quote-meta').textContent=[it.name,it.role].filter(Boolean).join(' — ');
+        for(const it of (sec.items||[])){
+          const card=document.createElement('div'); card.className='feature';
+          card.innerHTML=`<h3></h3><p></p>`;
+          card.querySelector('h3').textContent=it.name||''; card.querySelector('p').textContent=it.text||'';
           items.appendChild(card);
-        });
+        }
         mount.appendChild(el);
-        return;
-      }
-
-      if(sec.type==='cta'){
-        const el=document.createElement('section'); el.className='band band-dark reveal';
-        el.innerHTML=`<div class="container"><div class="cta"><h2 class="h2"></h2><p class="sub"></p><div class="cta-row"><a class="btn primary" data-slot="p" href="#"></a><a class="btn ghost" data-slot="s" href="#"></a></div></div></div>`;
-        el.querySelector('.h2').textContent=sec.title||'';
-        const sub=el.querySelector('.sub'); sub.textContent=sec.text||'';
-        const p=el.querySelector('[data-slot="p"]'); if(p){ p.textContent=sec.primary_label||'Contact'; p.href=sec.primary_href||'contact.html'; }
-        const s=el.querySelector('[data-slot="s"]'); 
-        if(sec.secondary_label && sec.secondary_href){ s.textContent=sec.secondary_label; s.href=sec.secondary_href; }
-        else { s.remove(); }
-        mount.appendChild(el);
-        return;
-      }
-    });
-  }
-
-function mountHome(page){
-    const host = $('[data-mount="home.sections"]');
-    if(!host) return;
-    renderSections(host, page.sections||[]);
-  }
-function mountBedankt(page){
-  const heroTitle = $('[data-bind="bedankt.hero.title"]');
-  const heroText  = $('[data-bind="bedankt.hero.text"]');
-  if(heroTitle) heroTitle.textContent = safeText(page?.hero?.title || page?.page?.title || '');
-  if(heroText) heroText.textContent = safeText(page?.hero?.text || '');
-
-  const host = $('[data-mount="bedankt.sections"]');
-  if(host) renderSections(host, page.sections||[]);
-}
-function mountDiensten(page){
-  // Deliverables
-  const ul = $('[data-mount="diensten.deliverables"]');
-  if(ul){
-    ul.innerHTML = '';
-    (page.deliverables||[]).forEach(t=>{
-      const li = document.createElement('li');
-      li.textContent = t;
-      ul.appendChild(li);
-    });
-  }
-
-  // Expectations (optional, backward-compatible)
-  const exp = document.querySelector('[data-mount="diensten.expectations"]');
-  if(exp){
-    exp.innerHTML = '';
-    (page.expectations?.items||[]).forEach(t=>{
-      const li = document.createElement('li');
-      li.textContent = t;
-      exp.appendChild(li);
-    });
-  }
-
-  // Add-ons
-  const addons = $('[data-mount="diensten.addons.items"]');
-  if(addons){
-    addons.innerHTML = '';
-    (page.addons?.items||[]).forEach(a=>{
-      const el = document.createElement('div');
-      el.className = 'addon-item reveal';
-      el.innerHTML = `<div class="row"><div class="name"></div><div class="price"></div></div><div class="text"></div>`;
-      el.querySelector('.name').textContent = a.name || '';
-      el.querySelector('.price').textContent = a.price || '';
-      el.querySelector('.text').textContent = a.text || '';
-      addons.appendChild(el);
-    });
-  }
-
-  // ---- Prijsindicator (CSS-based) ----
-  const pricingHost = document.querySelector('[data-mount="diensten.pricing"]');
-  if(pricingHost){
-    pricingHost.innerHTML = '';
-
-    // Alleen renderen als pricing bestaat (niet returnen -> rest blijft werken)
-    if(page.pricing){
-      const basePrice = Number(page.pricing.base_price || 0);
-      const options = (page.pricing.use_addons_as_options ? (page.addons?.items || []) : []);
-
-      const wrap = document.createElement('div');
-      wrap.className = 'price-indicator';
-
-      // Basisregel
-      const baseRow = document.createElement('div');
-      baseRow.className = 'price-row price-base';
-      baseRow.innerHTML = `
-        <div class="price-row-top">
-          <div class="price-name">${page.pricing.base_label || 'Basiswebsite'}</div>
-          <div class="price-amount">€${basePrice}</div>
-        </div>
-        <div class="price-desc">Inclusief 5 pagina’s, responsive ontwerp, contactformulier en CMS.</div>
-      `;
-      wrap.appendChild(baseRow);
-
-      // Opties
-      const list = document.createElement('div');
-      list.className = 'price-options';
-
-      // helper: "€35" -> 35
-      const euroToNumber = (s) => {
-        const n = String(s || '').replace(/[^\d,.-]/g, '').replace(',', '.');
-        const val = Number(n);
-        return Number.isFinite(val) ? val : 0;
-      };
-
-      const totalRow = document.createElement('div');
-      totalRow.className = 'note-bar price-total';
-
-      const renderTotal = () => {
-        let selected = 0;
-        list.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
-          if (cb.checked) selected += Number(cb.getAttribute('data-price') || 0);
-        });
-        totalRow.innerHTML = `<strong>Totaal indicatie:</strong> €${basePrice + selected}`;
-      };
-
-      options.forEach((opt, idx) => {
-        const priceNum = euroToNumber(opt.price);
-        const id = `price-opt-${idx}`;
-
-        const item = document.createElement('label');
-        item.className = 'price-option';
-        item.setAttribute('for', id);
-
-        item.innerHTML = `
-          <input class="price-check" type="checkbox" id="${id}" data-price="${priceNum}" />
-          <div class="price-option-body">
-            <div class="price-option-title">
-              <span class="price-option-name">${opt.name || ''}</span>
-              <span class="price-option-price">${opt.price || ''}</span>
-            </div>
-            <div class="price-option-text">${opt.text || ''}</div>
-          </div>
-        `;
-
-        item.querySelector('input').addEventListener('change', renderTotal);
-        list.appendChild(item);
-      });
-
-      wrap.appendChild(list);
-      wrap.appendChild(totalRow);
-
-      pricingHost.appendChild(wrap);
-      renderTotal();
-    }
-  }
-  // -----------------------------------
-  // Social proof (optional)
-  const sp = document.querySelector('[data-mount="diensten.social_proof"]');
-  if(sp){
-    sp.innerHTML = '';
-    const data = page.social_proof;
-    if(data){
-      const badge = data.badge ? `<span class="badge">${data.badge}</span> ` : '';
-      const title = data.title ? `<strong>${data.title}</strong>` : '';
-      const subtitle = data.subtitle ? ` — ${data.subtitle}` : '';
-      const stats = data.stats ? ` <span class="muted">${data.stats}</span>` : '';
-      sp.innerHTML = `${badge}${title}${subtitle}${stats}`;
-      if(Array.isArray(data.items) && data.items.length){
-        const list = document.createElement('div');
-        list.style.marginTop = '10px';
-        data.items.forEach(it=>{
-          const row = document.createElement('div');
-          row.className = 'addon-item';
-          row.innerHTML = `<div class="row"><div class="name"></div><div class="price"></div></div><div class="text"></div>`;
-          row.querySelector('.name').textContent = it.name || '';
-          row.querySelector('.price').textContent = it.meta || '';
-          row.querySelector('.text').textContent = it.text || '';
-          list.appendChild(row);
-        });
-        sp.appendChild(list);
       }
     }
   }
 
-  // FAQ
-  const faq = $('[data-mount="diensten.faq"]');
-  if(faq){
-    faq.innerHTML = '';
-    (page.faq||[]).forEach(it=>{
-      const el = document.createElement('div');
-      el.className = 'faq-item';
-      el.innerHTML = `<p class="q"></p><p class="a"></p>`;
-      el.querySelector('.q').textContent = it.q || '';
-      el.querySelector('.a').textContent = it.a || '';
-      faq.appendChild(el);
-    });
-  }
-}
-
-function mountWerkwijze(page){
-  // Steps
-  const steps = $('[data-mount="werkwijze.steps"]');
-  if(steps){
-    steps.innerHTML = '';
-    (page.steps||[]).forEach(s=>{
-      const el = document.createElement('div');
-      el.className = 'step reveal';
-      el.innerHTML = `<p class="t"></p><p class="p"></p>`;
-      el.querySelector('.t').textContent = s.title || '';
-      el.querySelector('.p').textContent = s.text || '';
-      steps.appendChild(el);
-    });
+  function mountDiensten(page){
+    mountPageHero(page);
+    const wrap=document.querySelector('[data-mount="diensten.items"]');
+    if(wrap){
+      wrap.innerHTML='';
+      for(const it of (page?.items||[])){
+        const el=document.createElement('div'); el.className='card list-item reveal';
+        el.innerHTML=`<h3></h3><p></p>`;
+        el.querySelector('h3').textContent=it.title||''; el.querySelector('p').textContent=it.text||'';
+        wrap.appendChild(el);
+      }
+    }
+    const faq=document.querySelector('[data-mount="diensten.faq"]');
+    if(faq){
+      faq.innerHTML='';
+      for(const f of (page?.faq||[])){
+        const el=document.createElement('div'); el.className='feature reveal';
+        el.innerHTML=`<h3></h3><p></p>`;
+        el.querySelector('h3').textContent=f.q||''; el.querySelector('p').textContent=f.a||'';
+        faq.appendChild(el);
+      }
+    }
   }
 
-  // Wat u nodig heeft (need)
-  const need = $('[data-mount="werkwijze.need.items"]');
-  if(need){
-    need.innerHTML = '';
-    (page.need?.items||[]).forEach(t=>{
-      const li = document.createElement('li');
-      li.textContent = t;
-      need.appendChild(li);
-    });
+  function mountPrijzen(page){
+    mountPageHero(page);
+    const t=document.querySelector('[data-mount="prijzen.table"]');
+    if(t){
+      t.innerHTML='';
+      for(const p of (page?.plans||[])){
+        const tr=document.createElement('tr');
+        tr.innerHTML=`<td></td><td></td><td></td>`;
+        tr.children[0].textContent=p.name||''; tr.children[1].textContent=p.price||''; tr.children[2].textContent=(p.bullets||[]).join(' • ');
+        t.appendChild(tr);
+      }
+    }
+    setText('[data-bind="prijzen.note"]', page?.note||'');
   }
-
-  // Regels / afspraken (rules)
-  const rules = $('[data-mount="werkwijze.rules.items"]');
-  if(rules){
-    rules.innerHTML = '';
-    (page.rules?.items||[]).forEach(t=>{
-      const li = document.createElement('li');
-      li.textContent = t;
-      rules.appendChild(li);
-    });
-  }
-
-  // Platforms (platforms)
-  const platforms = $('[data-mount="werkwijze.platforms.items"]');
-  if(platforms){
-    platforms.innerHTML = '';
-    (page.platforms?.items||[]).forEach(t=>{
-      const li = document.createElement('li');
-      li.textContent = t;
-      platforms.appendChild(li);
-    });
-  }
-
-  // NIEUW: extra (extra.items)
-  const extra = $('[data-mount="werkwijze.extra.items"]');
-  if(extra){
-    extra.innerHTML = '';
-    (page.extra?.items||[]).forEach(t=>{
-      const li = document.createElement('li');
-      li.textContent = t;
-      extra.appendChild(li);
-    });
-  }
-    // CTA buttons (werkwijze.cta.buttons)
-  const ctaButtonsHost = document.querySelector('[data-mount="werkwijze.cta.buttons"]');
-  if(ctaButtonsHost){
-    ctaButtonsHost.innerHTML = '';
-
-    const buttons = page.cta?.buttons || [];
-    buttons.forEach((b) => {
-      const a = document.createElement('a');
-
-      // style: "primary" of "ghost" (default ghost)
-      const style = (b.style || 'ghost').toLowerCase().trim();
-      a.className = `btn ${style === 'primary' ? 'primary' : 'ghost'}`;
-
-      a.href = b.href || '#';
-      a.textContent = b.label || 'Open';
-
-      ctaButtonsHost.appendChild(a);
-    });
-  }
-}
 
   function mountProjecten(page){
-    const grid = $('[data-mount="projecten.projects"]');
-    if(!grid) return;
-    grid.innerHTML = '';
-    (page.projects||[]).forEach(p=>{
-      const card = document.createElement('div');
-      card.className = 'card project-card reveal';
-      card.innerHTML = `
-        <div class="project-media"><img alt=""></div>
-        <div class="project-body">
-          <div class="badge"></div>
-          <h3 class="project-title"></h3>
-          <p class="project-text"></p>
-          <div class="project-context" data-slot="project-context"></div>
-          <a class="small-link" target="_blank" rel="noopener noreferrer"></a>
-        </div>
-      `;
-      card.querySelector('.badge').textContent = p.tag || '';
-      card.querySelector('.project-title').textContent = p.title || '';
-      card.querySelector('.project-text').textContent = p.text || '';
-      const ctx = card.querySelector('[data-slot="project-context"]');
-      if(ctx){
-        const parts = [];
-        if(p.goal) parts.push(`Doel: ${p.goal}`);
-        if(p.work) parts.push(`Werk: ${p.work}`);
-        if(p.result) parts.push(`Resultaat: ${p.result}`);
-        ctx.textContent = parts.join(' · ');
-        if(!ctx.textContent) ctx.remove();
+    mountPageHero(page);
+    const gal=document.querySelector('[data-mount="projecten.list"]');
+    if(gal){
+      gal.innerHTML='';
+      for(const pr of (page?.projects||[])){
+        const el=document.createElement('article'); el.className='card project reveal';
+        el.innerHTML=`<div class="media"><img src="" alt=""></div><div class="meta"><span class="badge"></span><h3 style="margin-top:10px"></h3><p></p></div>`;
+        el.querySelector('img').src=pr.image||''; el.querySelector('img').alt=pr.image_alt||'';
+        el.querySelector('.badge').textContent=pr.tag||''; el.querySelector('h3').textContent=pr.title||''; el.querySelector('p').textContent=pr.text||'';
+        gal.appendChild(el);
       }
-      const img = card.querySelector('img');
-      img.src = p.image || 'assets/img/placeholder/project-1.svg';
-      img.alt = p.image_alt || '';
-      const a = card.querySelector('a');
-      a.href = p.href || '#';
-      a.textContent = p.link_label || 'Bekijk';
-      grid.appendChild(card);
-    });
+    }
   }
 
-  function mountContact(page){
-    const steps = $('[data-mount="contact.after.steps"]');
+  function mountTeam(page){
+    mountPageHero(page);
+    const wrap=document.querySelector('[data-mount="team.members"]');
+    if(wrap){
+      wrap.innerHTML='';
+      for(const m of (page?.members||[])){
+        const el=document.createElement('article'); el.className='card person reveal';
+        el.innerHTML=`<div class="photo"><img src="" alt=""></div><div class="meta"><h3></h3><div class="role"></div><div class="bio"></div></div>`;
+        el.querySelector('img').src=m.photo||''; el.querySelector('img').alt=m.name||'';
+        el.querySelector('h3').textContent=m.name||''; el.querySelector('.role').textContent=m.role||''; el.querySelector('.bio').textContent=m.bio||'';
+        wrap.appendChild(el);
+      }
+    }
+  }
+
+  function mountWerkwijze(page){
+    mountPageHero(page);
+    setText('[data-bind="werkwijze.steps_title"]', page?.steps_title||'');
+    setText('[data-bind="werkwijze.steps_subtitle"]', page?.steps_subtitle||'');
+
+    const steps=document.querySelector('[data-mount="werkwijze.steps"]');
     if(steps){
-      steps.innerHTML = '';
-      (page.after?.steps||[]).forEach(s=>{
-        const li = document.createElement('li');
-        li.textContent = s;
-        steps.appendChild(li);
-      });
+      steps.innerHTML='';
+      for(const st of (page?.steps||[])){
+        const el=document.createElement('div'); el.className='card reveal';
+        el.innerHTML=`<span class="badge"></span><h3 style="margin-top:10px"></h3><p class="sub" style="margin-top:8px"></p>`;
+        el.querySelector('.badge').textContent=st.badge||'Stap';
+        el.querySelector('h3').textContent=st.title||'';
+        el.querySelector('p').textContent=st.text||'';
+        steps.appendChild(el);
+      }
     }
-    const cards = $('[data-mount="contact.cards"]');
+
+    setText('[data-bind="werkwijze.need.title"]', page?.need?.title||'');
+    setText('[data-bind="werkwijze.need.text"]', page?.need?.text||'');
+    const rules=document.querySelector('[data-mount="werkwijze.rules"]');
+    if(rules){
+      rules.innerHTML='';
+      for(const r of (page?.rules||[])){
+        const row=document.createElement('div'); row.className='mini-row reveal';
+        row.innerHTML=`<span class="dot" aria-hidden="true"></span><div><strong></strong><div class="sub"></div></div>`;
+        row.querySelector('strong').textContent=r.title||'';
+        row.querySelector('.sub').textContent=r.text||'';
+        rules.appendChild(row);
+      }
+    }
+
+    setText('[data-bind="werkwijze.platforms.title"]', page?.platforms?.title||'');
+    const chips=document.querySelector('[data-mount="werkwijze.platforms.items"]');
+    if(chips){
+      chips.innerHTML='';
+      for(const p of (page?.platforms?.items||[])){
+        const c=document.createElement('span'); c.className='chip reveal'; c.textContent=p; chips.appendChild(c);
+      }
+    }
+    setText('[data-bind="werkwijze.note"]', page?.note||'');
+
+    setText('[data-bind="werkwijze.cta.title"]', page?.cta?.title||'');
+    setText('[data-bind="werkwijze.cta.text"]', page?.cta?.text||'');
+    const btn=document.querySelector('[data-bind="werkwijze.cta.button"]');
+    if(btn){ btn.textContent=page?.cta?.button_label||'Neem contact op'; btn.href=page?.cta?.button_href||'contact.html'; }
+  }
+
+  function mountBedankt(page){
+    mountPageHero(page);
+    const wrap=document.querySelector('[data-mount="bedankt.actions"]');
+    if(wrap){
+      wrap.innerHTML='';
+      for(const a of (page?.actions||[])){
+        const el=document.createElement('a');
+        el.className='btn primary';
+        el.href=a.href||'#';
+        el.textContent=a.label||'';
+        wrap.appendChild(el);
+      }
+    }
+  }
+
+  function mountContact(site,page){
+    mountPageHero(page);
+    const cards=document.querySelector('[data-mount="contact.cards"]');
     if(cards){
-      cards.innerHTML = '';
-      (page.cards||[]).forEach(c=>{
-        const el = document.createElement('div');
-        el.className = 'addon-item reveal';
-        el.innerHTML = `<div class="row"><div class="name"></div><div class="price"></div></div><div class="text"></div><div data-slot="link" style="margin-top:8px"></div>`;
-        el.querySelector('.name').textContent = c.title || '';
-        el.querySelector('.price').textContent = '';
-        el.querySelector('.text').textContent = c.text || '';
-        const wrap = el.querySelector('[data-slot="link"]');
-        const url = (c.link_url||'').toString().trim();
-        if(url){
-          const a = document.createElement('a');
-          a.className = 'small-link';
-          a.href = url;
-          a.textContent = (c.link_label||'Open').toString().trim() || 'Open';
-          wrap.appendChild(a);
-        }
+      cards.innerHTML='';
+      for(const c of (page?.cards||[])){
+        const el=document.createElement('div'); el.className='card info-card reveal';
+        el.innerHTML=`<h3></h3><p></p><a class="small-link" href="#"></a>`;
+        el.querySelector('h3').textContent=c.title||''; el.querySelector('p').textContent=c.text||'';
+        const a=el.querySelector('a'); a.textContent=c.link_label||'Open'; a.href=c.link_url||'#';
         cards.appendChild(el);
-      });
+      }
+    }
+    const oh=document.querySelector('[data-mount="opening_hours"]');
+    if(oh){
+      oh.innerHTML='';
+      for(const r of (site?.opening_hours||[])){
+        const tr=document.createElement('tr'); tr.innerHTML=`<td></td><td></td>`;
+        tr.children[0].textContent=r.day||''; tr.children[1].textContent=r.hours||'';
+        oh.appendChild(tr);
+      }
+    }
+    setText('[data-bind="form.title"]', page?.form?.title||'Stuur een bericht');
+    setText('[data-bind="form.name_label"]', page?.form?.fields?.name_label||'Naam');
+    setText('[data-bind="form.email_label"]', page?.form?.fields?.email_label||'E-mail');
+    setText('[data-bind="form.message_label"]', page?.form?.fields?.message_label||'Bericht');
+    setText('[data-bind="form.submit_label"]', page?.form?.fields?.submit_label||'Versturen');
+  }
+
+  function mountRichText(page){
+    mountPageHero(page);
+    const body=document.querySelector('[data-mount="richtext.body"]');
+    if(!body) return;
+    body.innerHTML='';
+
+    const addP=(txt,cls='sub')=>{
+      if(!txt) return;
+      const p=document.createElement('p');
+      p.className=cls;
+      p.style.fontSize='15px';
+      p.style.color='var(--muted)';
+      p.style.marginTop='10px';
+      p.textContent=txt;
+      body.appendChild(p);
+    };
+
+    // New format (base template)
+    if(Array.isArray(page?.body) && page.body.length){
+      for(const b of page.body){
+        if(b.type==='paragraph') addP(b.text||'');
+      }
+      return;
     }
 
-    // Form reassurance (optional)
-    const r = document.querySelector('[data-mount="contact.form.reassurance"]');
-    if(r){
-      r.innerHTML = '';
-      (page.form?.reassurance||[]).forEach(t=>{
-        const li = document.createElement('li');
-        li.textContent = t;
-        r.appendChild(li);
-      });
-    }
-
-    // Privacy note with link (optional)
-    const pn = document.querySelector('[data-mount="contact.form.privacy_note"]');
-    if(pn){
-      pn.innerHTML = '';
-      const note = page.form?.privacy_note;
-      if(note){
-        const span = document.createElement('span');
-        span.textContent = (note.text||'').toString().trim();
-        pn.appendChild(span);
-        const href = (note.link_href||'').toString().trim();
-        const label = (note.link_label||'').toString().trim();
-        if(href && label){
-          const a = document.createElement('a');
-          a.href = href;
-          a.textContent = label;
-          a.className = "small-link";
-          pn.appendChild(document.createTextNode(" "));
-          pn.appendChild(a);
+    // Old format (intro + sections)
+    if(page?.intro) addP(page.intro,'sub reveal');
+    if(Array.isArray(page?.sections)){
+      for(const s of page.sections){
+        const h=document.createElement('h3');
+        h.className='h3 reveal';
+        h.style.marginTop='22px';
+        h.textContent=s.title||'';
+        body.appendChild(h);
+        if(s.text) addP(s.text,'sub reveal');
+        if(Array.isArray(s.bullets) && s.bullets.length){
+          const ul=document.createElement('ul'); ul.className='bullet-list reveal';
+          for(const b of s.bullets){ const li=document.createElement('li'); li.textContent=b; ul.appendChild(li); }
+          body.appendChild(ul);
         }
       }
     }
-  }
 
-function mountLegal(page){
-  // 1) NIEUW: sections renderer (privacy.sections / cookies.sections)
-  const sectionsHost =
-    document.querySelector('[data-mount="privacy.sections"]') ||
-    document.querySelector('[data-mount="cookies.sections"]');
-
-  if(sectionsHost){
-    sectionsHost.innerHTML = '';
-
-    (page.sections || []).forEach(sec => {
-      const card = document.createElement('div');
-      card.className = 'card reveal';
-
-      // Titel
-      if(sec.title){
-        const h = document.createElement('h3');
-        h.textContent = sec.title;
-        card.appendChild(h);
-      }
-
-      // Tekst
-      if(sec.text){
-        const p = document.createElement('p');
-        p.className = 'muted';
-        p.textContent = sec.text;
-        card.appendChild(p);
-      }
-
-      // Bullets
-      if(Array.isArray(sec.bullets) && sec.bullets.length){
-        const ul = document.createElement('ul');
-        ul.className = 'bullets';
-        sec.bullets.forEach(b => {
-          const li = document.createElement('li');
-          li.textContent = b;
-          ul.appendChild(li);
-        });
-        card.appendChild(ul);
-      }
-
-      sectionsHost.appendChild(card);
-    });
-
-    return; // klaar, niet doorgaan naar oude renderer
-  }
-
-  // 2) OUDE fallback: legal.body renderer (als je ooit weer teruggaat naar dat systeem)
-  const host = $('.legal[data-mount="legal.body"]');
-  if(!host) return;
-
-  host.innerHTML = '';
-  (page.body||[]).forEach(b=>{
-    if(b.type === 'heading'){
-      const h = document.createElement('h2');
-      h.textContent = b.text || '';
-      host.appendChild(h);
-    }
-    if(b.type === 'paragraph'){
-      const p = document.createElement('p');
-      p.textContent = b.text || '';
-      host.appendChild(p);
-    }
-    if(b.type === 'list'){
-      const ul = document.createElement('ul');
-      ul.className = 'bullets';
-      (b.items||[]).forEach(it=>{
-        const li = document.createElement('li');
-        li.textContent = it;
-        ul.appendChild(li);
-      });
-      host.appendChild(ul);
-    }
-  });
-}
-
-async function buildSearchIndex(site, pages){
-    // Create a basic search index across known pages and project titles/descriptions
-    const items = [];
-
-    const results = await Promise.all(
-      pages.map(key =>
-        fetchJSON(`content/${key}.json`, site.github_fallback)
-          .then(page => ({ key, page }))
-          .catch(() => null)
-      )
-    );
-
-    for(const entry of results){
-      if(!entry) continue;
-      const { key, page } = entry;
-
-      items.push({
-        key,
-        title: page.page?.title || key,
-        snippet: page.page?.subtitle || '',
-        href: key === 'home' ? 'index.html' : `${key}.html`,
-        text: JSON.stringify(page)
-      });
-
-      if(key === 'projecten'){
-        (page.projects||[]).forEach(p=>{
-          items.push({
-            key: 'project',
-            title: p.title || 'Project',
-            snippet: p.text || '',
-            href: p.href || 'projecten.html',
-            text: `${p.title||''} ${p.text||''} ${p.tag||''}`
-          });
-        });
-      }
-    }
-
-    return items;
-  }
-
-  function normalize(str){
-    return (str||'')
-      .toString()
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g,'')
-      .trim();
-  }
-
-  
-  function upsertMeta(nameOrProp, value, attr='name'){
-    if(value === undefined || value === null) return;
-    const head = document.head || document.querySelector('head');
-    if(!head) return;
-    let el = head.querySelector(`meta[${attr}="${nameOrProp}"]`);
-    if(!el){
-      el = document.createElement('meta');
-      el.setAttribute(attr, nameOrProp);
-      head.appendChild(el);
-    }
-    el.setAttribute('content', String(value));
-  }
-
-  function upsertLink(rel, href){
-    if(!href) return;
-    const head = document.head || document.querySelector('head');
-    if(!head) return;
-    let el = head.querySelector(`link[rel="${rel}"]`);
-    if(!el){
-      el = document.createElement('link');
-      el.setAttribute('rel', rel);
-      head.appendChild(el);
-    }
-    el.setAttribute('href', String(href));
-  }
-
-  function applySeo(site, page, key){
-    const brand = (site && site.brand) ? site.brand : {};
-    const seo = (site && site.seo) ? site.seo : {};
-    const p = (page && page.page) ? page.page : {};
-
-    const titleBase = brand.name || 'Website';
-    const pageTitle = (p.meta_title && String(p.meta_title).trim()) ? p.meta_title : (p.title || titleBase);
-    document.title = pageTitle.includes('|') ? pageTitle : `${pageTitle} | ${titleBase}`;
-
-    const desc = (p.meta_description || seo.site_description || '').toString();
-    upsertMeta('description', desc, 'name');
-
-    const theme = seo.theme_color || '#0f172a';
-    upsertMeta('theme-color', theme, 'name');
-
-    const ogImg = p.og_image || seo.og_image || '';
-    upsertMeta('og:image', ogImg, 'property');
-    upsertMeta('og:title', document.title, 'property');
-    upsertMeta('og:description', desc, 'property');
-
-    const siteUrl = (seo.site_url || '').replace(/\/$/, '');
-    const canonical = p.canonical || (siteUrl ? `${siteUrl}/${(key==='home'?'':key+'.html').replace(/\.html$/, key==='home'?'':'')}` : '');
-    if(p.canonical) upsertLink('canonical', p.canonical);
-    else if(siteUrl){
-      const file = (key === 'home') ? 'index.html' : `${key}.html`;
-      upsertLink('canonical', `${siteUrl}/${file}`);
-    }
-
-    const noindex = !!p.noindex;
-    upsertMeta('robots', noindex ? 'noindex, nofollow' : 'index, follow', 'name');
-  }
-async function init(){
-    const key = getKey();
-    const site = await fetchJSON('content/site.json', null);
-    const page = await fetchJSON(`content/${key}.json`, site.github_fallback);
-
-    // build unified context: {site, [key]: page}
-    const ctx = {site};
-    ctx[key] = page;
-
-    bindSimple(document, ctx);
-    applySeo(site, page, key);
-    injectJsonLd(ctx, key);
-
-    const navLinks = renderNav(site);
-    renderFooter(site);
-
-    // menu + reveal
-    if(window.RW_APP){
-      window.RW_APP.setupMobileNav(navLinks);
-      window.RW_APP.setupReveal();
-    }
-
-    // Search index
-    const pageKeys = ['home','diensten','werkwijze','projecten','contact','privacy','cookies'];
-    const index = await buildSearchIndex(site, pageKeys);
-
-    // Setup overlay open/close and search behavior
-    const overlay = $('[data-ui="search"]');
-    const input = $('[data-search="input"]');
-    const results = $('[data-search="results"]');
-
-    const renderHits = (hits) => {
-      if(!results) return;
-      results.innerHTML = '';
-      if(!hits.length){
-        const div = document.createElement('div');
-        div.className = 'muted';
-        div.textContent = 'Geen resultaten.';
-        results.appendChild(div);
-        return;
-      }
-      hits.slice(0, 12).forEach(h=>{
-        const a = document.createElement('a');
-        a.className = 'search-hit';
-        a.href = h.href;
-        a.innerHTML = `<p class="t"></p><p class="s"></p>`;
-        a.querySelector('.t').textContent = h.title;
-        a.querySelector('.s').textContent = h.snippet || '';
-        results.appendChild(a);
-      });
-    };
-
-    const doSearch = () => {
-      if(!input) return;
-      const q = normalize(input.value);
-      if(!q){ renderHits([]); return; }
-      const hits = index.filter(it => normalize(it.title+' '+it.snippet+' '+it.text).includes(q));
-      renderHits(hits);
-    };
-
-    if(input) input.addEventListener('input', doSearch);
-
-    const openSearch = () => {
-      if(!overlay) return;
-      overlay.hidden = false;
-      document.body.style.overflow = 'hidden';
-      if(input){
-        input.value = '';
-        input.focus();
-      }
-      renderHits([]);
-    };
-
-    const closeSearch = () => {
-      if(!overlay) return;
-      overlay.hidden = true;
-      document.body.style.overflow = '';
-      if(input) input.blur();
-    };
-
-    if(window.RW_APP){
-      window.RW_APP.setupSearchUI(openSearch, closeSearch);
-    }
-
-    // Page-specific mounts
-    if(key === 'home') mountHome(page);
-    if(key === 'diensten') mountDiensten(page);
-    if(key === 'werkwijze') mountWerkwijze(page);
-    if(key === 'projecten') mountProjecten(page);
-    if(key === 'contact') mountContact(page);
-    if(key === 'bedankt') mountBedankt(page);
-    if(key === 'privacy' || key === 'cookies') mountLegal(page);
-
-    // Re-run reveal observer for dynamically mounted content
-    if(window.RW_APP && window.RW_APP.setupReveal) window.RW_APP.setupReveal();
-
-    // Mark current in nav
-    const nav = $('[data-mount="site.nav"]');
-    if(nav) setAriaCurrent(nav);
-    // Header CTA (site default, with optional per-page override)
-    const cta = $('.header-cta');
-    if(cta){
-      if(key === 'contact'){ cta.style.display='none'; }
-      else { cta.style.display=''; }
-
-      const override = (page && page.page && page.page.header_cta) ? page.page.header_cta : null;
-      const label = (override && override.label) ? override.label : (site.cta?.primary_label || 'Offerte aanvragen');
-      const href  = (override && override.href) ? override.href : (site.cta?.primary_href || 'contact.html');
-      const variant = (override && override.variant) ? override.variant : 'primary';
-      cta.textContent = label;
-      cta.href = href;
-      cta.classList.remove('primary','ghost');
-      cta.classList.add(variant === 'ghost' ? 'ghost' : 'primary');
+    if(page?.last_updated){
+      const small=document.createElement('p');
+      small.className='sub';
+      small.style.marginTop='24px';
+      small.style.fontSize='13px';
+      small.style.color='var(--muted)';
+      small.textContent=`Laatst bijgewerkt: ${page.last_updated}`;
+      body.appendChild(small);
     }
   }
 
-  if(window.RW_APP && window.RW_APP.onReady){
-    window.RW_APP.onReady(()=>init().catch(console.error));
-  } else {
-    document.addEventListener('DOMContentLoaded', ()=>init().catch(console.error));
-  }
+  const key=document.body.getAttribute('data-content')||'home';
+  const [site,page]=await Promise.all([loadJSON('content/site.json'), loadJSON(`content/${key}.json`)]);
+  buildNav(site); bindHeaderFooter(site); setMeta(site,page);
+
+  const pageId=document.body.getAttribute('data-page');
+  if(pageId==='home') mountHome(page);
+  if(pageId==='diensten') mountDiensten(page);
+  if(pageId==='prijzen') mountPrijzen(page);
+  if(pageId==='projecten') mountProjecten(page);
+  if(pageId==='team') mountTeam(page);
+  if(pageId==='contact') mountContact(site,page);
+  if(pageId==='werkwijze') mountWerkwijze(page);
+  if(pageId==='bedankt') mountBedankt(page);
+  if(pageId==='privacy' || pageId==='cookies') mountRichText(page);
 })();

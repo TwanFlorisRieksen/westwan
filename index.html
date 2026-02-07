@@ -1,85 +1,88 @@
 <!doctype html>
 <html lang="nl">
 <head>
+  
   <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-E6L1GF4THQ"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-E6L1GF4THQ');
-  </script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-E6L1GF4THQ"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-E6L1GF4THQ');
+</script>
 <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title></title>
-  <meta name="description" content="" data-bind="home.page.meta_description">
-  <meta name="theme-color" content="#0f172a" data-bind="site.seo.theme_color">
-  <meta property="og:image" content="" data-bind="site.seo.og_image">
+  <meta name="description" content="">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:image" content="">
+  <title>Home</title>
   <link rel="stylesheet" href="assets/css/styles.css">
-
 </head>
-<body data-content="home">
-<header class="site-header" data-mount="site.header">
+<body data-page="home" data-content="home">
+  <a class="skip-link" href="#main">Sla navigatie over</a>
+
+  <header class="header">
     <div class="container header-inner">
-      <a class="brand" href="index.html">
-        <span class="brand-mark">
-          <img class="brand-logo" data-bind-src="site.brand.logo" data-bind-alt="site.brand.name" width="42" height="42" loading="eager" decoding="async">
-        </span>
-        <span class="brand-text">
-          <span class="brand-name" data-bind="site.brand.name"></span>
-          <span class="brand-tagline" data-bind="site.brand.tagline"></span>
-        </span>
+      <a class="brand" href="index.html" aria-label="Naar home">
+        <img class="logo" data-bind="brand.logo" alt="" aria-hidden="true">
+        <div class="brand-text">
+          <strong data-bind="brand.name">Studio Neutral</strong>
+          <span data-bind="brand.city">Nederland</span>
+        </div>
       </a>
 
-      <nav class="site-nav" data-mount="site.nav" aria-label="Hoofdnavigatie"></nav>
+      <nav class="nav" data-nav="desktop" aria-label="Hoofdnavigatie"></nav>
 
-      <a class="header-cta btn primary" data-bind="site.cta.primary_label" data-bind-href="site.cta.primary_href"></a>
-
-      <button class="icon-btn menu-btn" type="button" data-action="toggle-menu" aria-expanded="false" aria-label="Menu">
-        <span class="menu-lines" aria-hidden="true"></span>
-      </button>
+      <div class="header-actions">
+        <a class="btn primary" data-bind="cta.primary" href="contact.html">Contact</a>
+        <button class="burger" type="button" data-action="toggle-menu" aria-label="Menu" aria-expanded="false">
+          <span></span>
+        </button>
+      </div>
     </div>
 
-    <div class="mobile-nav" aria-label="Mobiele navigatie"></div>
+    <div class="container">
+      <nav class="mobile-nav" data-nav="mobile" aria-label="Mobiele navigatie"></nav>
+    </div>
   </header>
 
-<main id="main">
-  <section class="hero hero-split">
-    <div class="container hero-inner">
-      <div class="hero-copy">
-        <div class="eyebrow" data-bind="home.hero.eyebrow"></div>
-        <h1 class="h1" data-bind="home.hero.title"></h1>
+  <main id="main">
+
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="card hero-copy reveal">
+        <span class="eyebrow" data-bind="home.hero.eyebrow">Standard Base</span>
+        <h1 class="h1" data-bind="home.hero.title">Websites die rustig ogen en snel laden.</h1>
         <p class="lead" data-bind="home.hero.text"></p>
-        <div class="cta-row">
-          <a class="btn primary" data-bind="home.hero.primary_label" data-bind-href="home.hero.primary_href"></a>
-          <a class="btn ghost" data-bind="home.hero.secondary_label" data-bind-href="home.hero.secondary_href"></a>
+        <div class="hero-actions">
+          <a class="btn primary" data-bind="home.hero.primary" href="#">Bekijk prijzen</a>
+          <a class="btn ghost" data-bind="home.hero.secondary" href="#">Contact</a>
         </div>
       </div>
-      <div class="hero-media">
-        <img class="hero-img" data-bind-src="home.hero.image" data-bind-alt="home.hero.image_alt" loading="eager" decoding="async">
-        <div class="hero-glow" aria-hidden="true"></div>
+
+      <div class="hero-media card reveal" aria-label="Hero afbeelding">
+        <img data-bind="home.hero.image" src="assets/img/placeholder/hero.svg" alt="Hero">
       </div>
     </div>
   </section>
 
   <div data-mount="home.sections"></div>
 
-</main>
-<footer class="site-footer" data-mount="site.footer">
+  </main>
+
+  <footer class="footer">
     <div class="container footer-inner">
-      <div class="footer-brand">
-        <div class="footer-name" data-bind="site.brand.name"></div>
-        <div class="footer-note" data-bind="site.footer.note"></div>
+      <div>
+        <div data-bind="footer.note">Snel. Minimalistisch. CMS‑beheerbaar.</div>
+        <div data-bind="footer.copy">© <span data-year></span> Studio Neutral</div>
+        <div style="margin-top:10px" data-mount="footer.links"></div>
       </div>
-
-      <div class="footer-links" data-mount="site.footer.links"></div>
-
-      <div class="footer-copy" data-bind="site.footer.copyright"></div>
+      <div data-mount="footer.socials"></div>
     </div>
   </footer>
 
-  <script src="assets/js/app.js" defer></script>
-  <script src="assets/js/content.js" defer></script>
-
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/content.js"></script>
 </body>
 </html>
