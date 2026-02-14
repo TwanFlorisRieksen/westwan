@@ -118,5 +118,14 @@
   "offer": {
     "title": "Website vanaf €350",
     "text": "U krijgt standaard 5 pagina’s: Home, Diensten, Werkwijze, Over Mij en Contact.\nAlles werkt op mobiel, tablet en desktop. Inclusief contactformulier en een simpel beheerpaneel om teksten en foto’s zelf aan te passen."
-  }
+  },
+  "seo": {
+    "title": "Diensten",
+    "description": "Duidelijke webdesign pakketten met vaste prijzen. Inclusief ontwerp, bouwen en online zetten. Voor ondernemers in Midden-Nederland.",
+    "og_image": "",
+    "canonical": "",
+    "robots": "index,follow"
+  },
+  "context": "",
+  "summary": ""
 }

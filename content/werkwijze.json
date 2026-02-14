@@ -91,5 +91,13 @@
       }
     ]
   },
-  "summary": "In het kort: intake → bouwen → feedback → live. U levert alleen de basis aan; ik regel de techniek en zet alles klaar."
+  "summary": "In het kort: intake → bouwen → feedback → live. U levert alleen de basis aan; ik regel de techniek en zet alles klaar.",
+  "seo": {
+    "title": "Werkwijze",
+    "description": "Zo werk ik: van intake tot oplevering. Heldere stappen, duidelijke afspraken en geen technisch gedoe voor u.",
+    "og_image": "",
+    "canonical": "",
+    "robots": "index,follow"
+  },
+  "context": ""
 }

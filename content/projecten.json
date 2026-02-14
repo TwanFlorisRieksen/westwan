@@ -55,5 +55,14 @@
     "goal": "Doel",
     "work": "Werk",
     "result": "Resultaat"
-  }
+  },
+  "seo": {
+    "title": "Projecten",
+    "description": "Voorbeelden van websites en projecten. Strakke, snelle pagina’s die vertrouwen uitstralen en klanten laten doorklikken.",
+    "og_image": "",
+    "canonical": "",
+    "robots": "index,follow"
+  },
+  "context": "",
+  "summary": ""
 }

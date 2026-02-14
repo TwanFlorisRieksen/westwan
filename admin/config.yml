@@ -33,10 +33,26 @@ collections:
         name: city
         widget: string
         required: false
-      - label: Logo (upload)
+      - label: Logo
         name: logo
-        widget: image
-        required: false
+        widget: object
+        fields:
+        - label: Default (SVG/PNG)
+          name: default
+          widget: image
+          required: false
+        - label: Light variant
+          name: light
+          widget: image
+          required: false
+        - label: Dark variant
+          name: dark
+          widget: image
+          required: false
+        - label: Alt-tekst
+          name: alt
+          widget: string
+          required: false
     - label: SEO
       name: seo
       widget: object
@@ -49,6 +65,10 @@ collections:
         widget: string
       - label: OG afbeelding (pad/url)
         name: og_image
+        widget: string
+        required: false
+      - label: Site URL (voor canonical)
+        name: site_url
         widget: string
         required: false
     - label: Navigatie
@@ -141,31 +161,6 @@ collections:
         required: false
       - label: Meta description
         name: meta_description
-        widget: text
-        required: false
-      - label: Meta title (optioneel)
-        name: meta_title
-        widget: string
-        required: false
-      - label: Canonical URL (optioneel)
-        name: canonical
-        widget: string
-        required: false
-      - label: OG afbeelding (optioneel)
-        name: og_image
-        widget: image
-        required: false
-      - label: Noindex (optioneel)
-        name: noindex
-        widget: boolean
-        required: false
-        default: false
-      - label: Context (intern)
-        name: context
-        widget: text
-        required: false
-      - label: Samenvatting (intern)
-        name: summary
         widget: text
         required: false
     - label: Hero
@@ -389,6 +384,42 @@ collections:
         - label: Button link
           name: button_href
           widget: string
+    - &id001
+      label: SEO (nieuw)
+      name: seo
+      widget: object
+      required: false
+      fields:
+      - label: Title
+        name: title
+        widget: string
+        required: false
+      - label: Description
+        name: description
+        widget: text
+        required: false
+      - label: OG image
+        name: og_image
+        widget: image
+        required: false
+      - label: Canonical
+        name: canonical
+        widget: string
+        required: false
+      - label: Robots
+        name: robots
+        widget: string
+        required: false
+    - &id002
+      label: Context (intern, optioneel)
+      name: context
+      widget: text
+      required: false
+    - &id003
+      label: Samenvatting (intern, optioneel)
+      name: summary
+      widget: text
+      required: false
   - label: Diensten
     name: diensten
     file: content/diensten.json
@@ -405,31 +436,6 @@ collections:
         widget: string
       - label: Meta description
         name: meta_description
-        widget: text
-        required: false
-      - label: Meta title (optioneel)
-        name: meta_title
-        widget: string
-        required: false
-      - label: Canonical URL (optioneel)
-        name: canonical
-        widget: string
-        required: false
-      - label: OG afbeelding (optioneel)
-        name: og_image
-        widget: image
-        required: false
-      - label: Noindex (optioneel)
-        name: noindex
-        widget: boolean
-        required: false
-        default: false
-      - label: Context (intern)
-        name: context
-        widget: text
-        required: false
-      - label: Samenvatting (intern)
-        name: summary
         widget: text
         required: false
     - label: Aanbod
@@ -523,6 +529,9 @@ collections:
         name: use_addons_as_options
         widget: boolean
         default: true
+    - *id001
+    - *id002
+    - *id003
   - label: Werkwijze
     name: werkwijze
     file: content/werkwijze.json
@@ -539,31 +548,6 @@ collections:
         widget: string
       - label: Meta description
         name: meta_description
-        widget: text
-        required: false
-      - label: Meta title (optioneel)
-        name: meta_title
-        widget: string
-        required: false
-      - label: Canonical URL (optioneel)
-        name: canonical
-        widget: string
-        required: false
-      - label: OG afbeelding (optioneel)
-        name: og_image
-        widget: image
-        required: false
-      - label: Noindex (optioneel)
-        name: noindex
-        widget: boolean
-        required: false
-        default: false
-      - label: Context (intern)
-        name: context
-        widget: text
-        required: false
-      - label: Samenvatting (intern)
-        name: summary
         widget: text
         required: false
     - label: Stappen
@@ -625,6 +609,9 @@ collections:
       - label: Button link
         name: button_href
         widget: string
+    - *id001
+    - *id002
+    - *id003
   - label: Projecten
     name: projecten
     file: content/projecten.json
@@ -641,31 +628,6 @@ collections:
         widget: string
       - label: Meta description
         name: meta_description
-        widget: text
-        required: false
-      - label: Meta title (optioneel)
-        name: meta_title
-        widget: string
-        required: false
-      - label: Canonical URL (optioneel)
-        name: canonical
-        widget: string
-        required: false
-      - label: OG afbeelding (optioneel)
-        name: og_image
-        widget: image
-        required: false
-      - label: Noindex (optioneel)
-        name: noindex
-        widget: boolean
-        required: false
-        default: false
-      - label: Context (intern)
-        name: context
-        widget: text
-        required: false
-      - label: Samenvatting (intern)
-        name: summary
         widget: text
         required: false
     - label: Intro
@@ -735,6 +697,9 @@ collections:
       - label: Button link
         name: button_href
         widget: string
+    - *id001
+    - *id002
+    - *id003
   - label: Contact
     name: contact
     file: content/contact.json
@@ -751,31 +716,6 @@ collections:
         widget: string
       - label: Meta description
         name: meta_description
-        widget: text
-        required: false
-      - label: Meta title (optioneel)
-        name: meta_title
-        widget: string
-        required: false
-      - label: Canonical URL (optioneel)
-        name: canonical
-        widget: string
-        required: false
-      - label: OG afbeelding (optioneel)
-        name: og_image
-        widget: image
-        required: false
-      - label: Noindex (optioneel)
-        name: noindex
-        widget: boolean
-        required: false
-        default: false
-      - label: Context (intern)
-        name: context
-        widget: text
-        required: false
-      - label: Samenvatting (intern)
-        name: summary
         widget: text
         required: false
     - label: Cards
@@ -827,6 +767,26 @@ collections:
         - label: Submit (doorgestuurd) label
           name: submit_sending_label
           widget: string
+      - label: Placeholders
+        name: placeholders
+        widget: object
+        fields:
+        - label: Naam placeholder
+          name: name
+          widget: string
+          required: false
+        - label: Email placeholder
+          name: email
+          widget: string
+          required: false
+        - label: Bericht placeholder
+          name: message
+          widget: string
+          required: false
+      - label: Success redirect
+        name: success_redirect
+        widget: string
+        required: false
     - label: Na verzending
       name: after
       widget: object
@@ -845,6 +805,9 @@ collections:
         name: note
         widget: string
         required: false
+    - *id001
+    - *id002
+    - *id003
   - label: Privacy
     name: privacy
     file: content/privacy.json
@@ -863,31 +826,6 @@ collections:
         name: meta_description
         widget: text
         required: false
-      - label: Meta title (optioneel)
-        name: meta_title
-        widget: string
-        required: false
-      - label: Canonical URL (optioneel)
-        name: canonical
-        widget: string
-        required: false
-      - label: OG afbeelding (optioneel)
-        name: og_image
-        widget: image
-        required: false
-      - label: Noindex (optioneel)
-        name: noindex
-        widget: boolean
-        required: false
-        default: false
-      - label: Context (intern)
-        name: context
-        widget: text
-        required: false
-      - label: Samenvatting (intern)
-        name: summary
-        widget: text
-        required: false
     - label: Body
       name: body
       widget: list
@@ -930,6 +868,9 @@ collections:
             label: Item
             name: item
             widget: string
+    - *id001
+    - *id002
+    - *id003
   - label: Cookiebeleid
     name: cookies
     file: content/cookies.json
@@ -948,31 +889,6 @@ collections:
         name: meta_description
         widget: text
         required: false
-      - label: Meta title (optioneel)
-        name: meta_title
-        widget: string
-        required: false
-      - label: Canonical URL (optioneel)
-        name: canonical
-        widget: string
-        required: false
-      - label: OG afbeelding (optioneel)
-        name: og_image
-        widget: image
-        required: false
-      - label: Noindex (optioneel)
-        name: noindex
-        widget: boolean
-        required: false
-        default: false
-      - label: Context (intern)
-        name: context
-        widget: text
-        required: false
-      - label: Samenvatting (intern)
-        name: summary
-        widget: text
-        required: false
     - label: Body
       name: body
       widget: list
@@ -1015,110 +931,6 @@ collections:
             label: Item
             name: item
             widget: string
-
-  - label: Bedankt
-    name: bedankt
-    file: content/bedankt.json
-    fields:
-    - label: Pagina
-      name: page
-      widget: object
-      fields:
-      - label: Titel
-        name: title
-        widget: string
-      - label: Subtitel
-        name: subtitle
-        widget: string
-        required: false
-      - label: Meta description
-        name: meta_description
-        widget: text
-        required: false
-      - label: Meta title (optioneel)
-        name: meta_title
-        widget: string
-        required: false
-      - label: Canonical URL (optioneel)
-        name: canonical
-        widget: string
-        required: false
-      - label: OG afbeelding (optioneel)
-        name: og_image
-        widget: image
-        required: false
-      - label: Noindex (optioneel)
-        name: noindex
-        widget: boolean
-        required: false
-        default: false
-      - label: Context (intern)
-        name: context
-        widget: text
-        required: false
-      - label: Samenvatting (intern)
-        name: summary
-        widget: text
-        required: false
-    - label: Hero
-      name: hero
-      widget: object
-      fields:
-      - label: Titel
-        name: title
-        widget: string
-      - label: Tekst
-        name: text
-        widget: text
-    - label: Secties
-      name: sections
-      widget: list
-      summary: '{{fields.type}} — {{fields.title}}'
-      types:
-      - label: Stappen
-        name: process_teaser
-        widget: object
-        fields:
-        - label: Type
-          name: type
-          widget: hidden
-          default: process_teaser
-        - label: Titel
-          name: title
-          widget: string
-        - label: Stappen
-          name: steps
-          widget: list
-          field:
-            label: Stap
-            name: step
-            widget: string
-      - label: Call to action
-        name: cta
-        widget: object
-        fields:
-        - label: Type
-          name: type
-          widget: hidden
-          default: cta
-        - label: Titel
-          name: title
-          widget: string
-        - label: Tekst
-          name: text
-          widget: text
-          required: false
-        - label: Primary knop label
-          name: primary_label
-          widget: string
-        - label: Primary knop link
-          name: primary_href
-          widget: string
-        - label: Secondary knop label
-          name: secondary_label
-          widget: string
-          required: false
-        - label: Secondary knop link
-          name: secondary_href
-          widget: string
-          required: false
+    - *id001
+    - *id002
+    - *id003

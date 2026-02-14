@@ -83,5 +83,14 @@
       "text": "Ik kan deze privacyverklaring aanpassen als de website of werkwijze verandert. De meest recente versie staat altijd op deze pagina."
     }
   ],
-  "last_updated": "Laatst bijgewerkt: 3 januari 2026"
+  "last_updated": "Laatst bijgewerkt: 3 januari 2026",
+  "seo": {
+    "title": "Privacyverklaring",
+    "description": "Privacyverklaring van Twan Rieksen Webdesign. Lees hoe gegevens worden verwerkt en welke rechten u heeft.",
+    "og_image": "",
+    "canonical": "",
+    "robots": "index,follow"
+  },
+  "context": "",
+  "summary": ""
 }

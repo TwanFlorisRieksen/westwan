@@ -1,124 +1,124 @@
 <!doctype html>
 <html lang="nl">
 <head>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-E6L1GF4THQ"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-E6L1GF4THQ"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-E6L1GF4THQ');
   </script>
-<meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title></title>
-  <meta name="description" content="" data-bind="werkwijze.page.meta_description">
-  <meta name="theme-color" content="#0f172a" data-bind="site.seo.theme_color">
-  <meta property="og:image" content="" data-bind="site.seo.og_image">
+<meta name="description" content="">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:image" content="">
+  <title>Werkwijze</title>
   <link rel="stylesheet" href="assets/css/styles.css">
-
 </head>
-<body data-content="werkwijze">
-<header class="site-header" data-mount="site.header">
+<body data-page="werkwijze" data-content="werkwijze">
+  <a class="skip-link" href="#main">Sla navigatie over</a>
+
+  <header class="header">
     <div class="container header-inner">
-      <a class="brand" href="index.html">
-        <span class="brand-mark">
-          <img class="brand-logo" data-bind-src="site.brand.logo" data-bind-alt="site.brand.name" width="42" height="42" loading="eager" decoding="async">
-        </span>
-        <span class="brand-text">
-          <span class="brand-name" data-bind="site.brand.name"></span>
-          <span class="brand-tagline" data-bind="site.brand.tagline"></span>
-        </span>
+      <a class="brand" href="/" aria-label="Naar home">
+        <img class="logo-img" data-bind="brand.logo.default" src="assets/img/uploads/trw-logo.svg" alt="">
+        <div class="brand-text">
+          <strong data-bind="brand.name">Twan Rieksen Webdesign</strong>
+          <span data-bind="brand.city"></span>
+        </div>
       </a>
 
-      <nav class="site-nav" data-mount="site.nav" aria-label="Hoofdnavigatie"></nav>
+      <nav class="nav" data-nav="desktop" aria-label="Hoofdnavigatie"></nav>
 
-      <a class="header-cta btn primary" data-bind="site.cta.primary_label" data-bind-href="site.cta.primary_href"></a>
-
-      <button class="icon-btn menu-btn" type="button" data-action="toggle-menu" aria-expanded="false" aria-label="Menu">
-        <span class="menu-lines" aria-hidden="true"></span>
-      </button>
+      <div class="header-actions">
+        <a class="btn primary" data-bind="cta.primary" href="/contact">Contact</a>
+        <button class="burger" type="button" data-action="toggle-menu" aria-label="Menu" aria-expanded="false">
+          <span></span>
+        </button>
+      </div>
     </div>
 
-    <div class="mobile-nav" aria-label="Mobiele navigatie"></div>
+    <div class="container">
+      <nav class="mobile-nav" data-nav="mobile" aria-label="Mobiele navigatie"></nav>
+    </div>
   </header>
 
-<main id="main">
-  <section class="page-hero band band-dark">
-    <div class="container">
-      <h1 class="h1" data-bind="werkwijze.page.title"></h1>
-      <p class="lead" data-bind="werkwijze.page.subtitle"></p>
-    </div>
-  </section>
+  <main id="main">
 
-  <section class="band band-light reveal">
-    <div class="container">
-      <div class="band-head">
-        <h2 class="h2" data-bind="werkwijze.steps.title"></h2>
-        <p class="sub" data-bind="werkwijze.steps.text"></p>
+    <section class="page-hero page-hero--alt">
+      <div class="container">
+        <h1 class="title reveal" data-bind="page.title">Werkwijze</h1>
+        <p class="subtitle reveal" data-bind="page.subtitle"></p>
       </div>
-      <ol class="timeline" data-mount="werkwijze.steps"></ol>
-    </div>
-  </section>
+    </section>
 
-  <section class="band band-dark reveal">
-    <div class="container">
-      <div class="split">
-        <div class="copy">
-          <h2 class="h2" data-bind="werkwijze.need.title"></h2>
-          <p class="sub" data-bind="werkwijze.need.text"></p>
+    <section class="section section--dark">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="h2 reveal" data-bind="werkwijze.steps_title"></h2>
+          <p class="sub reveal" data-bind="werkwijze.steps_subtitle"></p>
         </div>
-        <ul class="bullets" data-mount="werkwijze.need.items"></ul>
+        <div class="steps-grid" data-mount="werkwijze.steps"></div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="band band-light reveal">
-    <div class="container">
-      <div class="band-head">
-        <h2 class="h2" data-bind="werkwijze.rules.title"></h2>
-        <p class="sub" data-bind="werkwijze.rules.text"></p>
+    <section class="section section--light">
+      <div class="container">
+        <div class="grid-2">
+          <div class="card panel reveal">
+            <h2 class="h3" data-bind="werkwijze.need.title"></h2>
+            <div class="rich" data-mount="werkwijze.need.items"></div>
+          </div>
+          <div class="card panel reveal">
+            <h2 class="h3" data-bind="werkwijze.platforms.title"></h2>
+            <div class="pill-row" data-mount="werkwijze.platforms.items"></div>
+          </div>
+        </div>
       </div>
-      <ul class="rules" data-mount="werkwijze.rules.items"></ul>
-    </div>
-  </section>
+    </section>
 
-  <section class="band band-dark reveal">
-    <div class="container">
-      <div class="band-head">
-        <h2 class="h2" data-bind="werkwijze.platforms.title"></h2>
-        <p class="sub" data-bind="werkwijze.platforms.text"></p>
+    <section class="section section--dark">
+      <div class="container">
+        <div class="grid-2">
+          <div class="card panel reveal">
+            <h2 class="h3" data-bind="werkwijze.rules.title"></h2>
+            <div class="rich" data-mount="werkwijze.rules.items"></div>
+          </div>
+          <div class="card panel reveal">
+            <h2 class="h3" data-bind="werkwijze.extra.title"></h2>
+            <div class="rich" data-mount="werkwijze.extra.items"></div>
+          </div>
+        </div>
+
+        <div class="callout reveal" style="margin-top:24px">
+          <div class="callout-inner">
+            <div>
+              <div class="badge badge--silver" data-bind="werkwijze.note.eyebrow"></div>
+              <h3 class="h2" style="margin-top:10px" data-bind="werkwijze.note.title"></h3>
+              <p class="sub" style="margin-top:10px" data-bind="werkwijze.note.text"></p>
+            </div>
+            <a class="btn primary" data-bind="werkwijze.cta.label" href="/contact">Contact</a>
+          </div>
+        </div>
+
       </div>
-      <div class="chips" data-mount="werkwijze.platforms.items"></div>
-    </div>
-  </section>
+    </section>
 
-  <section class="band band-light reveal">
-    <div class="container">
-      <div class="cta-panel">
-        <h2 class="h2" data-bind="werkwijze.cta.title"></h2>
-        <p class="sub" data-bind="werkwijze.cta.text"></p>
-        <div class="cta-row" data-mount="werkwijze.cta.buttons"></div>
-      </div>
-    </div>
-  </section>
+  </main>
 
-</main>
-<footer class="site-footer" data-mount="site.footer">
+  <footer class="footer">
     <div class="container footer-inner">
-      <div class="footer-brand">
-        <div class="footer-name" data-bind="site.brand.name"></div>
-        <div class="footer-note" data-bind="site.footer.note"></div>
+      <div>
+        <div data-bind="footer.note"></div>
+        <div data-bind="footer.copy">© <span data-year></span></div>
+        <div style="margin-top:10px" data-mount="footer.links"></div>
       </div>
-
-      <div class="footer-links" data-mount="site.footer.links"></div>
-
-      <div class="footer-copy" data-bind="site.footer.copyright"></div>
+      <div data-mount="footer.socials"></div>
     </div>
   </footer>
 
-  <script src="assets/js/app.js" defer></script>
-  <script src="assets/js/content.js" defer></script>
-
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/content.js"></script>
 </body>
 </html>

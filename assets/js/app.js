@@ -1,177 +1,130 @@
-(() => {
-  'use strict';
+(function(){
+  const $=(s,e=document)=>e.querySelector(s);
+  const $$=(s,e=document)=>Array.from(e.querySelectorAll(s));
 
-  const $ = (sel, root=document) => root.querySelector(sel);
-  const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
-
-  function onReady(fn){
-    if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn);
-    else fn();
-  }
-
-  function setYear(){
-    const now = new Date();
-    $$('[data-bind="site.footer.copyright"]').forEach(el=>{
-      el.textContent = el.textContent.replace('{year}', String(now.getFullYear()));
+  function toggleMenu(){
+    const btn=$('[data-action="toggle-menu"]');
+    const nav=$('.mobile-nav');
+    if(!btn||!nav) return;
+    btn.addEventListener('click',()=>{
+      const open=nav.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded',open?'true':'false');
     });
   }
 
-  function setupReveal(){
-    const els = $$('.reveal');
-    // Selective reveal: keep style, but skip long text blocks
-    const isLongText = (el) => {
-      const tag = (el.tagName||'').toUpperCase();
-      if(tag !== 'P' && tag !== 'LI') return false;
-      const t = (el.textContent||'').trim();
-      return t.length > 220;
-    };
+  function applyRevealVariants(){
+    const els=$$('.reveal');
+    const variants=['reveal--fade','reveal--scale','reveal--left','reveal--right'];
+    let i=0;
+    for(const el of els){
+      if(!variants.some(v=>el.classList.contains(v))){
+        el.classList.add(variants[i%variants.length]);
+      }
+      i++;
+    }
+  }
+
+  function revealOnScroll(){
+    const els=$$('.reveal');
+    if(!els.length) return;
+
+    // stagger within same parent section/grid
+    const groups=new Map();
+    for(const el of els){
+      const key=(el.closest('section')||el.parentElement||document.body);
+      if(!groups.has(key)) groups.set(key,[]);
+      groups.get(key).push(el);
+    }
+    for(const arr of groups.values()){
+      arr.forEach((el,idx)=>{
+        const d=Math.min(180, idx*55);
+        el.style.setProperty('--delay', d+'ms');
+        el.setAttribute('data-delay','1');
+      });
+    }
+
     if(!('IntersectionObserver' in window)){
-      els.forEach(e=>e.classList.add('in'));
+      els.forEach(e=>e.classList.add('is-visible'));
       return;
     }
-    const io = new IntersectionObserver((entries)=>{
-      entries.forEach(ent=>{
+    const obs=new IntersectionObserver((entries)=>{
+      for(const ent of entries){
         if(ent.isIntersecting){
-          ent.target.classList.add('in');
-          io.unobserve(ent.target);
+          ent.target.classList.add('is-visible');
+          obs.unobserve(ent.target);
         }
-      });
-    }, {threshold: 0.12});
-    els.forEach(el=>{
-      if(isLongText(el)){
-        el.classList.add('in');
-        return;
       }
-      io.observe(el);
-    });
+    }, {threshold:0.12, rootMargin:'60px 0px -10% 0px'});
+
+    els.forEach(el=>obs.observe(el));
   }
 
-  function setupMobileNav(navLinks){
-    // Create a mobile nav panel that uses the same links
-    let panel = $('.mobile-nav');
-    if(!panel){
-      panel = document.createElement('div');
-      panel.className = 'mobile-nav';
-      document.body.appendChild(panel);
+  function contactFormUX(){
+    const form=$('form[data-netlify]');
+    if(!form) return;
+
+    const name=form.querySelector('input[name="name"]');
+    const email=form.querySelector('input[name="email"]');
+    const message=form.querySelector('textarea[name="message"]');
+    const btn=form.querySelector('button[type="submit"], input[type="submit"]');
+
+    const rules=[
+      {el:name, key:'name', test:(v)=> (v||'').trim().length>=2, msg:'Vul minimaal 2 tekens in.'},
+      {el:email, key:'email', test:(v)=> /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((v||'').trim()), msg:'Vul een geldig e-mailadres in.'},
+      {el:message, key:'message', test:(v)=> (v||'').trim().length>=10, msg:'Schrijf minimaal 10 tekens.'},
+    ].filter(r=>r.el);
+
+    function setError(el,msg){
+      const id=el.getAttribute('data-error-id') || (el.name+'-error');
+      let box=$('#'+id, form);
+      if(!box){
+        box=document.createElement('div');
+        box.className='form-error';
+        box.id=id;
+        el.insertAdjacentElement('afterend', box);
+      }
+      el.setAttribute('aria-describedby', id);
+      el.setAttribute('aria-invalid', msg?'true':'false');
+      box.textContent=msg||'';
+      box.classList.toggle('is-show', !!msg);
     }
-    let backdrop = $('.mobile-nav-backdrop');
-    if(!backdrop){
-      backdrop = document.createElement('div');
-      backdrop.className = 'mobile-nav-backdrop';
-      document.body.appendChild(backdrop);
+
+    function validate(){
+      let ok=true;
+      for(const r of rules){
+        const v=r.el.value;
+        const pass=r.test(v);
+        setError(r.el, pass? '' : r.msg);
+        if(!pass) ok=false;
+      }
+      if(btn){
+        btn.disabled=!ok;
+      }
+      return ok;
     }
 
-    panel.innerHTML = '<div class="mobile-nav-inner"><div class="mobile-nav-links"></div></div>';
-    const linksWrap = $('.mobile-nav-links', panel);
-    navLinks.forEach((link, index)=>{
-      const a = document.createElement('a');
-      a.href = link.href;
-      a.textContent = link.label;
-      a.style.setProperty('--delay', `${index * 45}ms`);
-      if(link.current) a.setAttribute('aria-current', 'page');
-      linksWrap.appendChild(a);
-    });
+    form.addEventListener('input', validate);
+    form.addEventListener('blur', validate, true);
 
-    const btn = $('[data-action="toggle-menu"]');
-    if(!btn) return;
-
-    const close = () => {
-      panel.classList.remove('open');
-      backdrop.classList.remove('open');
-      document.body.classList.remove('menu-open');
-      btn.setAttribute('aria-expanded', 'false');
-    };
-
-    btn.addEventListener('click', ()=>{
-      const open = !panel.classList.contains('open');
-      panel.classList.toggle('open', open);
-      backdrop.classList.toggle('open', open);
-      document.body.classList.toggle('menu-open', open);
-      btn.setAttribute('aria-expanded', String(open));
-    });
-
-    // Close on navigation
-    panel.addEventListener('click', (e)=>{
-      if(e.target && e.target.tagName === 'A') close();
-    });
-    backdrop.addEventListener('click', close);
-
-    // Close on scroll / resize
-    window.addEventListener('resize', close, {passive:true});
-    window.addEventListener('scroll', close, {passive:true});
-  }
-
-  function setupSearchUI(openFn, closeFn){
-    // Keyboard shortcuts
-    document.addEventListener('keydown', (e)=>{
-      const isTyping = /INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||'');
-      if(e.key === '/' && !isTyping){
+    form.addEventListener('submit',(e)=>{
+      if(!validate()){
         e.preventDefault();
-        openFn();
+        return;
       }
-      if(e.key === 'Escape'){
-        closeFn();
+      if(btn && btn.classList.contains('btn')){
+        btn.classList.add('is-loading');
       }
     });
 
-    // Buttons
-    const openBtn = $('[data-action="open-search"]');
-    const closeBtn = $('[data-action="close-search"]');
-    if(openBtn) openBtn.addEventListener('click', openFn);
-    if(closeBtn) closeBtn.addEventListener('click', closeFn);
-
-    // Click outside
-    const overlay = $('[data-ui="search"]');
-    if(overlay){
-      overlay.addEventListener('click', (e)=>{
-        if(e.target === overlay) closeFn();
-      });
-    }
+    validate();
   }
 
-
-  function trackEvent(name, params){
-    try{
-      if(typeof window.gtag === 'function'){
-        window.gtag('event', name, params || {});
-        return;
-      }
-      window.dataLayer = window.dataLayer || [];
-      window.dataLayer.push(Object.assign({event: name}, params || {}));
-    }catch(_){}
-  }
-
-  function setupTracking(){
-    document.addEventListener('click', (e)=>{
-      const a = e.target && (e.target.closest ? e.target.closest('a') : null);
-      if(!a) return;
-      const href = (a.getAttribute('href')||'').toString();
-      const page = (document.body.getAttribute('data-page')||'').toString();
-
-      // contact navigation
-      if(/(^|\/)contact\.html($|\?|#)/.test(href) || href === 'contact.html'){
-        trackEvent('contact_navigate', {page});
-      }
-
-      // primary CTA click (page-specific, minimal assumptions)
-      const isHeaderCta = a.classList.contains('header-cta') && a.classList.contains('primary');
-      const isDienstenPrimary = page === 'diensten' && a.getAttribute('data-bind') === 'diensten.cta_mid.button_label';
-      const isWerkwijzePrimary = page === 'werkwijze' && a.classList.contains('primary');
-      const isHomePrimary = page === 'home' && isHeaderCta;
-
-      if(isHomePrimary || isDienstenPrimary || (page === 'werkwijze' && isWerkwijzePrimary)){
-        trackEvent('cta_primary_click', {page, label: (a.textContent||'').trim(), href});
-      }
-    }, {capture:true});
-  }
-
-  // Public API hook for content.js
-  window.RW_APP = {
-    onReady,
-    setYear,
-    setupReveal,
-    setupMobileNav,
-    setupSearchUI,
-    setupTracking
-  };
+  document.addEventListener('DOMContentLoaded',()=>{
+    toggleMenu();
+    applyRevealVariants();
+    revealOnScroll();
+    const year=$('[data-year]');
+    if(year) year.textContent=new Date().getFullYear();
+    contactFormUX();
+  });
 })();

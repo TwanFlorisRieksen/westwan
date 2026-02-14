@@ -1,9 +1,18 @@
 {
+  "meta": {
+    "schema_version": 1,
+    "generated": "2025-12-27"
+  },
   "brand": {
     "name": "Twan Rieksen Webdesign",
     "tagline": "Kant-en-klare websites voor kleine bedrijven.",
     "city": "",
-    "logo": "/assets/img/uploads/twanlogo.png"
+    "logo": {
+      "default": "assets/img/uploads/trw-logo.svg",
+      "light": "assets/img/uploads/trw-logo.svg",
+      "dark": "assets/img/uploads/trw-logo.svg",
+      "alt": "Twan Rieksen Webdesign"
+    }
   },
   "seo": {
     "site_description": "Strakke, snelle websites voor kleine bedrijven. Vanaf €350, met vaste extra opties.",
@@ -20,27 +29,27 @@
   "nav": [
     {
       "label": "Home",
-      "href": "index.html",
+      "href": "/",
       "key": "home"
     },
     {
       "label": "Diensten",
-      "href": "diensten.html",
+      "href": "/diensten",
       "key": "diensten"
     },
     {
       "label": "Werkwijze",
-      "href": "werkwijze.html",
+      "href": "/werkwijze",
       "key": "werkwijze"
     },
     {
       "label": "Projecten",
-      "href": "projecten.html",
+      "href": "/projecten",
       "key": "projecten"
     },
     {
       "label": "Contact",
-      "href": "contact.html",
+      "href": "/contact",
       "key": "contact"
     }
   ],
@@ -53,23 +62,45 @@
     "phone": "",
     "socials": []
   },
+  "opening_hours": [
+    {
+      "day": "Maandag",
+      "hours": "09:00 – 17:00"
+    },
+    {
+      "day": "Dinsdag",
+      "hours": "09:00 – 17:00"
+    },
+    {
+      "day": "Woensdag",
+      "hours": "09:00 – 17:00"
+    },
+    {
+      "day": "Donderdag",
+      "hours": "09:00 – 17:00"
+    },
+    {
+      "day": "Vrijdag",
+      "hours": "09:00 – 16:00"
+    }
+  ],
   "footer": {
     "note": "Strakke websites vanaf €350. Duidelijke afspraken, nette oplevering.",
     "copyright": "© {year} Twan Rieksen Webdesign",
     "legal_links": [
       {
         "label": "Privacy",
-        "href": "privacy.html"
+        "href": "/privacy"
       },
       {
         "label": "Cookiebeleid",
-        "href": "cookies.html"
+        "href": "/cookies"
       }
     ]
   },
-  "github_fallback": {
-    "owner": "TwanFlorisRieksen",
-    "repo": "TwanRieksenWebdesign",
-    "branch": "main"
+  "social_proof": {
+    "badges": [],
+    "client_logos": [],
+    "testimonials": []
   }
 }

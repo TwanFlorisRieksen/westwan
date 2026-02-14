@@ -2,12 +2,9 @@
   publish = "."
   command = ""
 
-[functions]
-  directory = "netlify/functions"
-
 [[redirects]]
-  from = "/"
-  to = "/index.html"
+  from = "/admin/*"
+  to = "/admin/index.html"
   status = 200
 
 [[redirects]]
@@ -41,14 +38,15 @@
   status = 200
 
 [[redirects]]
-  from = "/bedankt"
-  to = "/bedankt.html"
+  from = "/prijzen"
+  to = "/prijzen.html"
   status = 200
 
 [[redirects]]
-  from = "/admin/*"
-  to = "/admin/index.html"
+  from = "/team"
+  to = "/team.html"
   status = 200
+
 
 [[headers]]
   for = "/*"

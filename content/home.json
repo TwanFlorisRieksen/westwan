@@ -154,5 +154,14 @@
       "button_href": "contact.html",
       "button_style": "ghost"
     }
-  ]
+  ],
+  "seo": {
+    "title": "Home",
+    "description": "Webdesign voor kleine bedrijven in Midden-Nederland. Snelle, professionele websites met vaste prijzen en duidelijke afspraken. Vraag vrijblijvend een offerte aan.",
+    "og_image": "",
+    "canonical": "",
+    "robots": "index,follow"
+  },
+  "context": "",
+  "summary": ""
 }
